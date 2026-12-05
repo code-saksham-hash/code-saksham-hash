@@ -6,8 +6,8 @@
 <h3 align="center">Reach</h3>
 
 <p align="center">
-<b>444</b> unique visitors · <b>1,082</b> views · <b>1,404</b> unique cloners · <b>2,027</b> clones across 6 public repos<br>
-<sub>Tracking since 2026-07-24 · last updated 2026-12-04</sub>
+<b>451</b> unique visitors · <b>1,099</b> views · <b>1,433</b> unique cloners · <b>2,067</b> clones across 6 public repos<br>
+<sub>Tracking since 2026-07-24 · last updated 2026-12-05</sub>
 </p>
 
 <p align="center">
@@ -18,17 +18,17 @@
 </picture>
 </p>
 
-<p align="center"><b>Most visited:</b> <a href="https://github.com/code-saksham-hash/Resona"><b>Resona</b></a> (394 unique visitors, 937 views)</p>
+<p align="center"><b>Most visited:</b> <a href="https://github.com/code-saksham-hash/Resona"><b>Resona</b></a> (400 unique visitors, 953 views)</p>
 
 <div align="center">
 
 | Repo | Unique Visitors | Views | Unique Cloners | Clones |
 |---|---|---|---|---|
-| [Resona](https://github.com/code-saksham-hash/Resona) | 394 | 937 | 255 | 386 |
-| [IPOPilot](https://github.com/code-saksham-hash/IPOPilot) | 19 | 59 | 94 | 105 |
-| [code-saksham-hash](https://github.com/code-saksham-hash/code-saksham-hash) | 11 | 51 | 879 | 1,338 |
+| [Resona](https://github.com/code-saksham-hash/Resona) | 400 | 953 | 260 | 391 |
+| [IPOPilot](https://github.com/code-saksham-hash/IPOPilot) | 20 | 60 | 94 | 105 |
+| [code-saksham-hash](https://github.com/code-saksham-hash/code-saksham-hash) | 11 | 51 | 900 | 1,370 |
 | [timer_buddy](https://github.com/code-saksham-hash/timer_buddy) | 11 | 25 | 63 | 70 |
-| [recon_cli](https://github.com/code-saksham-hash/recon_cli) | 6 | 7 | 48 | 51 |
+| [recon_cli](https://github.com/code-saksham-hash/recon_cli) | 6 | 7 | 49 | 52 |
 
 </div>
 
