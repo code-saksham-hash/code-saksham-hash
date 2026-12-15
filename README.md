@@ -1,64 +1,40 @@
-<h2 align="center">Self-taught developer building at the intersection of software, security, and AI</h2>
+<img src=".github/assets/header.svg" alt="Terminal: ls code lists Guardrail-MCP, IPOPilot, meshery, opengap, recon_cli, Resona and timer_buddy; cat stack.toml shows javascript, typescript, python, kotlin, rust, bash, lua; react, next.js, node, django; git, neovim, arch linux" width="100%">
 
-<p align="center">I debug with coffee and defend with code. ☕</p>
+Self-taught developer. I build Android apps, security scanners, and tooling for AI agents.<br>
+I debug with coffee and defend with code. ☕
 
 <!-- TRAFFIC:START -->
-<h3 align="center">Reach</h3>
+### Reach
 
-<p align="center">
-<b>471</b> unique visitors · <b>1,135</b> views · <b>1,534</b> unique cloners · <b>2,215</b> clones across 6 public repos<br>
-<sub>Tracking since 2026-07-24 · last updated 2026-12-14</sub>
-</p>
+<img src=".github/assets/traffic-chart.svg" alt="Line chart of unique visitors per day across 6 public repos, Jul 24, 2026 to Dec 13: 471 unique visitors and 1,135 views in all, peak 23 on Nov 4, 1 on the latest day." width="100%">
 
-<p align="center">
-<picture>
-<source media="(prefers-color-scheme: dark)" srcset=".github/assets/traffic-chart-dark.svg">
-<source media="(prefers-color-scheme: light)" srcset=".github/assets/traffic-chart-light.svg">
-<img src=".github/assets/traffic-chart-light.svg" alt="Daily unique visitors chart" width="720">
-</picture>
-</p>
+<details>
+<summary>Per repo</summary>
 
-<p align="center"><b>Most visited:</b> <a href="https://github.com/code-saksham-hash/Resona"><b>Resona</b></a> (418 unique visitors, 987 views)</p>
-
-<div align="center">
-
-| Repo | Unique Visitors | Views | Unique Cloners | Clones |
-|---|---|---|---|---|
+| Repo | Unique visitors | Views | Unique cloners | Clones |
+|:--|--:|--:|--:|--:|
 | [Resona](https://github.com/code-saksham-hash/Resona) | 418 | 987 | 272 | 416 |
 | [IPOPilot](https://github.com/code-saksham-hash/IPOPilot) | 21 | 61 | 97 | 108 |
 | [code-saksham-hash](https://github.com/code-saksham-hash/code-saksham-hash) | 12 | 52 | 973 | 1,471 |
 | [timer_buddy](https://github.com/code-saksham-hash/timer_buddy) | 11 | 25 | 65 | 72 |
 | [recon_cli](https://github.com/code-saksham-hash/recon_cli) | 6 | 7 | 54 | 57 |
 
-</div>
+<sub>Repos with fewer than 5 unique visitors are left out. Tracking since 2026-07-24, last updated 2026-12-14.</sub>
 
-<p align="center"><sub>Repos need 5+ unique visitors to appear in the table above.</sub></p>
+</details>
 
 <!-- TRAFFIC:END -->
 
-<h3 align="left">Languages and Tools</h3>
-<p align="left">
-<a href="https://skillicons.dev">
-  <img src="https://skillicons.dev/icons?i=js,ts,python,rust,bash,lua,react,nextjs,django,nodejs,git,linux,neovim" alt="skills" />
-</a>
-<a href="https://archlinux.org/" target="_blank" rel="noreferrer">
-  <img src="https://cdn.simpleicons.org/archlinux/1793D1" alt="arch linux" width="48" height="48"/>
-</a>
-</p>
+### Achievements
 
-<h3 align="left">Achievements</h3>
-<p align="left">
-<img src="https://github.githubassets.com/images/modules/profile/achievements/pair-extraordinaire-default.png" width="56" height="56" alt="pair extraordinaire"/>
-<img src="https://github.githubassets.com/images/modules/profile/achievements/yolo-default.png" width="56" height="56" alt="yolo"/>
-<img src="https://github.githubassets.com/images/modules/profile/achievements/pull-shark-default.png" width="56" height="56" alt="pull shark"/>
-<img src="https://github.githubassets.com/images/modules/profile/achievements/quickdraw-default.png" width="56" height="56" alt="quickdraw"/>
-<a href="https://cloud.layer5.io/user/aca071f1-ce5b-4d1f-aa1b-0ac10da3f83a?tab=badges&badge=first-design" alt="First Design"><img width="175px" height="252px" src="https://badges.layer5.io/assets/badges/first-design/first-design.png" alt="First Design" /></a>
-<img src="https://badges.layer5.io/assets/badges/first-collaborator/first-collaborator.png" width="175px" height="252px" alt="first collaborator"/>
-</p>
+<a href="https://github.com/code-saksham-hash?tab=achievements"><img src="https://github.githubassets.com/images/modules/profile/achievements/pair-extraordinaire-default.png" height="80" alt="Pair Extraordinaire"></a>
+<a href="https://github.com/code-saksham-hash?tab=achievements"><img src="https://github.githubassets.com/images/modules/profile/achievements/yolo-default.png" height="80" alt="YOLO"></a>
+<a href="https://github.com/code-saksham-hash?tab=achievements"><img src="https://github.githubassets.com/images/modules/profile/achievements/pull-shark-default.png" height="80" alt="Pull Shark"></a>
+<a href="https://github.com/code-saksham-hash?tab=achievements"><img src="https://github.githubassets.com/images/modules/profile/achievements/quickdraw-default.png" height="80" alt="Quickdraw"></a>
+<a href="https://cloud.layer5.io/user/aca071f1-ce5b-4d1f-aa1b-0ac10da3f83a?tab=badges&badge=first-design"><img src="https://badges.layer5.io/assets/badges/first-design/first-design.png" height="80" alt="Layer5 First Design"></a>
+<img src="https://badges.layer5.io/assets/badges/first-collaborator/first-collaborator.png" height="80" alt="Layer5 First Collaborator">
 
+Daily driver: **Arch Linux**. Not the flex, just tired of fighting an OS that fights back.<br>
+Fuel of choice: *Doppio* on workdays, *Cortado* when the week isn't trying to kill me.
 
-<p align="center">Daily driver: <b>Arch Linux</b> not the flex, just tired of fighting an OS that fights back.<br>
-Fuel of choice: <i>Dopio</i> on workdays, <i>Cortado</i>  when the week isn't trying to kill me.</p>
-
-<p align="center"><i>This account holds <b>personal & experimental projects only</b> freelance and client work lives elsewhere.</i><br>
-Portfolio → <a href="https://sakshambanjade.com"><b>sakshambanjade.com</b></a></p>
+<sub>This account holds personal & experimental projects only. Freelance and client work lives elsewhere. Portfolio → [sakshambanjade.com](https://sakshambanjade.com)</sub>

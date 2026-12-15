@@ -3,6 +3,9 @@
 // accumulates it into .github/traffic-data.json (GitHub's API only exposes a
 // rolling 14-day window, so history has to be persisted run over run), and
 // regenerates the "Reach" section of README.md between the TRAFFIC markers.
+//
+// `node update-traffic.mjs --render-only` skips the API and redraws the README
+// section and chart from the saved data (handy for checking a style change).
 
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
@@ -11,41 +14,33 @@ const USERNAME = process.env.GITHUB_USERNAME;
 const TOKEN = process.env.TRAFFIC_TOKEN;
 const DATA_PATH = ".github/traffic-data.json";
 const README_PATH = "README.md";
-const CHART_PATH_LIGHT = ".github/assets/traffic-chart-light.svg";
-const CHART_PATH_DARK = ".github/assets/traffic-chart-dark.svg";
+const CHART_PATH = ".github/assets/traffic-chart.svg";
+const FONT_DIR = ".github/assets/fonts";
 const MIN_UNIQUE_VISITORS = 5;
 const START_MARKER = "<!-- TRAFFIC:START -->";
 const END_MARKER = "<!-- TRAFFIC:END -->";
 
-// Validated palette slot 1 (blue) from the dataviz skill's reference palette,
-// stepped for each surface so the chart matches whichever GitHub theme the
-// viewer has selected.
-const CHART_THEME = {
-  light: {
-    surface: "#fcfcfb",
-    primaryInk: "#0b0b0b",
-    secondaryInk: "#52514e",
-    muted: "#898781",
-    gridline: "#e1e0d9",
-    baseline: "#c3c2b7",
-    series: "#2a78d6",
-  },
-  dark: {
-    surface: "#1a1a19",
-    primaryInk: "#ffffff",
-    secondaryInk: "#c3c2b7",
-    muted: "#898781",
-    gridline: "#2c2c2a",
-    baseline: "#383835",
-    series: "#3987e5",
-  },
+const RENDER_ONLY = process.argv.includes("--render-only");
+
+// The chart is a black card in the header's "noir" look, shown as-is on both
+// GitHub themes. The lavender is the terminal accent (#b4a7d6) moved to the
+// nearest step that passes the dataviz skill's validator on #000 (lightness
+// band, chroma floor, 7.5:1 contrast). Text inks are 6:1 or more; grid and
+// axis stay hairlines one step off the surface.
+const CHART = {
+  surface: "#000000",
+  primaryInk: "#e6e6e6",
+  secondaryInk: "#8a8a8a",
+  gridline: "#262626",
+  baseline: "#3a3a3a",
+  series: "#a48fd6",
 };
 
-if (!USERNAME) {
+if (!RENDER_ONLY && !USERNAME) {
   console.error("Missing GITHUB_USERNAME env var.");
   process.exit(1);
 }
-if (!TOKEN) {
+if (!RENDER_ONLY && !TOKEN) {
   console.error("Missing TRAFFIC_TOKEN secret.");
   process.exit(1);
 }
@@ -120,14 +115,14 @@ function buildDailySeries(data) {
     .map((date) => ({ date, value: byDate[date] }));
 }
 
-// Rounds up to a clean 1/2/5/10 step so the gridline reads as a round number.
+// Rounds up to a clean 1/2/2.5/5/10 step so the gridline reads as a round number.
 function niceMax(value) {
   if (value <= 0) return 1;
   const exp = Math.floor(Math.log10(value));
   const base = 10 ** exp;
   const norm = value / base;
-  const niceNorm = norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 5 ? 5 : 10;
-  return niceNorm * base;
+  const niceNorm = norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 2.5 ? 2.5 : norm <= 5 ? 5 : 10;
+  return Math.max(1, niceNorm * base);
 }
 
 function fmtDateShort(iso) {
@@ -138,53 +133,105 @@ function fmtDateShort(iso) {
   });
 }
 
-function buildChartSvg(series, themeName, fmt) {
-  const c = CHART_THEME[themeName];
-  const width = 720;
-  const height = 200;
-  const padLeft = 46;
-  const padRight = 16;
-  const padTop = 30;
-  const padBottom = 28;
-  const plotW = width - padLeft - padRight;
-  const plotH = height - padTop - padBottom;
+// The header's font (a JetBrains Mono subset), embedded so the chart looks the
+// same everywhere. If the files are missing the chart falls back to the
+// system monospace font rather than failing the run.
+function fontFaces() {
+  const face = (weight, file) => {
+    try {
+      const data = readFileSync(`${FONT_DIR}/${file}`).toString("base64");
+      return `@font-face{font-family:"JBM";font-weight:${weight};src:url(data:font/woff2;base64,${data}) format("woff2")}`;
+    } catch {
+      return "";
+    }
+  };
+  return face(400, "jbm-nerd-mono-regular.woff2") + face(700, "jbm-nerd-mono-bold.woff2");
+}
 
-  const rawMax = Math.max(1, ...series.map((p) => p.value));
-  const gridMax = niceMax(rawMax);
-  // 20% headroom above the tallest gridline so the highest point's end-label
-  // never crowds the caption above it.
+function escapeXml(text) {
+  return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+// One series, so no legend: a 2px line over a 10% wash, one gridline at a
+// round number, and labels only where they say something (the peak and the
+// latest day). Returns the SVG and an alt text that carries the same facts.
+function buildChartSvg(series, totals, repoCount, fmt) {
+  const c = CHART;
+  const width = 1000;
+  const height = 258;
+  const padX = 24;
+  const plotLeft = padX + 36;
+  const plotRight = width - padX;
+  const plotTop = 112;
+  const plotBottom = 212;
+  const plotW = plotRight - plotLeft;
+  const plotH = plotBottom - plotTop;
+  const mono = (n, px) => n * px * 0.6; // width of n characters at px
+
+  const values = series.map((p) => p.value);
+  const peak = Math.max(...values);
+  const gridMax = niceMax(Math.max(1, peak));
+  // 20% headroom above the gridline so the peak's label never crowds the title.
   const scaleMax = gridMax * 1.2;
 
-  const xFor = (i) => (series.length === 1 ? padLeft + plotW / 2 : padLeft + (i / (series.length - 1)) * plotW);
-  const yFor = (v) => padTop + plotH - (v / scaleMax) * plotH;
+  const xFor = (i) => (series.length === 1 ? plotLeft + plotW / 2 : plotLeft + (i / (series.length - 1)) * plotW);
+  const yFor = (v) => plotBottom - (v / scaleMax) * plotH;
+  const f1 = (n) => n.toFixed(1);
 
-  const linePath = series
-    .map((p, i) => `${i === 0 ? "M" : "L"} ${xFor(i).toFixed(1)} ${yFor(p.value).toFixed(1)}`)
-    .join(" ");
-  const baselineY = yFor(0);
-  const lastIdx = series.length - 1;
-  const areaPath = `${linePath} L ${xFor(lastIdx).toFixed(1)} ${baselineY.toFixed(1)} L ${xFor(0).toFixed(1)} ${baselineY.toFixed(1)} Z`;
-
-  const last = series[lastIdx];
-  const lastX = xFor(lastIdx);
-  const lastY = yFor(last.value);
+  const last = series.length - 1;
+  const line = series.map((p, i) => `${i ? "L" : "M"}${f1(xFor(i))} ${f1(yFor(p.value))}`).join("");
+  const area = `${line}L${f1(xFor(last))} ${plotBottom}L${f1(xFor(0))} ${plotBottom}Z`;
   const gridY = yFor(gridMax);
 
-  return `<svg viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Daily unique visitors over the last ${series.length} days">
-<style>text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }</style>
-<rect x="0" y="0" width="${width}" height="${height}" rx="10" fill="${c.surface}"/>
-<text x="${padLeft}" y="18" font-size="11" fill="${c.secondaryInk}">Unique visitors per day</text>
-<line x1="${padLeft}" y1="${gridY.toFixed(1)}" x2="${width - padRight}" y2="${gridY.toFixed(1)}" stroke="${c.gridline}" stroke-width="1"/>
-<text x="${padLeft - 8}" y="${(gridY + 4).toFixed(1)}" text-anchor="end" font-size="10" fill="${c.muted}">${fmt(gridMax)}</text>
-<line x1="${padLeft}" y1="${baselineY.toFixed(1)}" x2="${width - padRight}" y2="${baselineY.toFixed(1)}" stroke="${c.baseline}" stroke-width="1"/>
-<path d="${areaPath}" fill="${c.series}" fill-opacity="0.1" stroke="none"/>
-<path d="${linePath}" fill="none" stroke="${c.series}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="${lastX.toFixed(1)}" cy="${lastY.toFixed(1)}" r="4" fill="${c.series}" stroke="${c.surface}" stroke-width="2"/>
-<text x="${lastX.toFixed(1)}" y="${(lastY - 10).toFixed(1)}" text-anchor="end" font-size="12" font-weight="600" fill="${c.primaryInk}">${fmt(last.value)}</text>
-<text x="${padLeft}" y="${height - 8}" font-size="10" fill="${c.muted}">${fmtDateShort(series[0].date)}</text>
-<text x="${width - padRight}" y="${height - 8}" text-anchor="end" font-size="10" fill="${c.muted}">${fmtDateShort(series[lastIdx].date)}</text>
+  const first = series[0];
+  const latest = series[last];
+  // The start always shows its year; once the data spans two years, every date does.
+  const withYear = (iso) => `${fmtDateShort(iso)}, ${iso.slice(0, 4)}`;
+  const dateLabel = first.date.slice(0, 4) === latest.date.slice(0, 4) ? fmtDateShort : withYear;
+  const startLabel = withYear(first.date);
+  const endLabel = dateLabel(latest.date);
+
+  const marks = [];
+  const lastX = xFor(last);
+  const lastY = yFor(latest.value);
+  const latestText = fmt(latest.value);
+  marks.push(`<circle cx="${f1(lastX)}" cy="${f1(lastY)}" r="4" fill="${c.series}" stroke="${c.surface}" stroke-width="2"/>`);
+  marks.push(`<text x="${f1(lastX - 9)}" y="${f1(lastY - 10)}" text-anchor="end" class="v halo">${latestText}</text>`);
+
+  // The peak gets a label too, unless it is the latest day or sits so close to
+  // it that the two labels would collide.
+  const peakIdx = values.lastIndexOf(peak);
+  const peakText = `peak ${fmt(peak)} · ${dateLabel(series[peakIdx].date)}`;
+  const peakX = xFor(peakIdx);
+  const peakHalf = mono(peakText.length, 13) / 2;
+  if (peakIdx !== last && lastX - 9 - mono(latestText.length, 14) - (peakX + peakHalf) > 16) {
+    const labelX = Math.min(Math.max(peakX, plotLeft + peakHalf), plotRight - peakHalf);
+    marks.push(`<circle cx="${f1(peakX)}" cy="${f1(yFor(peak))}" r="4" fill="${c.series}" stroke="${c.surface}" stroke-width="2"/>`);
+    marks.push(`<text x="${f1(labelX)}" y="${f1(yFor(peak) - 11)}" text-anchor="middle" class="s halo">${escapeXml(peakText)}</text>`);
+  }
+
+  const alt =
+    `Line chart of unique visitors per day across ${repoCount} public repos, ${startLabel} to ${endLabel}: ` +
+    `${fmt(totals.uniqueViews)} unique visitors and ${fmt(totals.views)} views in all, ` +
+    `peak ${fmt(peak)} on ${dateLabel(series[peakIdx].date)}, ${latestText} on the latest day.`;
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="${escapeXml(alt)}">
+<title>${escapeXml(alt)}</title>
+<style>${fontFaces()}text{font-family:"JBM",ui-monospace,"SF Mono",Menlo,Consolas,monospace}.n{font-size:26px;font-weight:700;fill:${c.primaryInk}}.l{font-size:14px;fill:${c.secondaryInk}}.s{font-size:13px;fill:${c.secondaryInk}}.v{font-size:14px;font-weight:700;fill:${c.primaryInk}}.halo{paint-order:stroke;stroke:${c.surface};stroke-width:5px;stroke-linejoin:round}</style>
+<rect width="${width}" height="${height}" fill="${c.surface}"/>
+<text x="${padX}" y="52"><tspan class="n">${fmt(totals.uniqueViews)}</tspan><tspan class="l" dx="10">unique visitors</tspan><tspan class="n" dx="40">${fmt(totals.views)}</tspan><tspan class="l" dx="10">views</tspan><tspan class="n" dx="40">${fmt(repoCount)}</tspan><tspan class="l" dx="10">public repos</tspan></text>
+<text x="${padX}" y="90" class="l">unique visitors per day</text>
+<line x1="${plotLeft}" y1="${f1(gridY)}" x2="${plotRight}" y2="${f1(gridY)}" stroke="${c.gridline}" stroke-width="1"/>
+<text x="${plotLeft - 10}" y="${f1(gridY + 4.5)}" text-anchor="end" class="s">${fmt(gridMax)}</text>
+<line x1="${plotLeft}" y1="${plotBottom}" x2="${plotRight}" y2="${plotBottom}" stroke="${c.baseline}" stroke-width="1"/>
+<path d="${area}" fill="${c.series}" fill-opacity="0.1"/>
+<path d="${line}" fill="none" stroke="${c.series}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+${marks.join("\n")}
+<text x="${plotLeft}" y="${height - 16}" class="s">${escapeXml(startLabel)}</text>
+<text x="${plotRight}" y="${height - 16}" text-anchor="end" class="s">${escapeXml(endLabel)}</text>
 </svg>
 `;
+  return { svg, alt };
 }
 
 function renderReadme(data) {
@@ -222,43 +269,32 @@ function renderReadme(data) {
   const fmt = (n) => n.toLocaleString("en-US");
 
   let section = `${START_MARKER}\n`;
-  section += `<h3 align="center">Reach</h3>\n\n`;
+  section += `### Reach\n\n`;
 
   if (summaries.length === 0) {
-    section += `<p align="center"><i>Tracking starts once the traffic workflow runs for the first time, check back soon!</i></p>\n\n`;
+    section += `<i>Tracking starts once the traffic workflow runs for the first time, check back soon!</i>\n\n`;
   } else {
-    section += `<p align="center">\n`;
-    section += `<b>${fmt(totals.uniqueViews)}</b> unique visitors · <b>${fmt(totals.views)}</b> views · <b>${fmt(totals.uniqueClones)}</b> unique cloners · <b>${fmt(totals.clones)}</b> clones across ${summaries.length} public repos<br>\n`;
-    section += `<sub>Tracking since ${startDate} · last updated ${updatedDate}</sub>\n`;
-    section += `</p>\n\n`;
-
     const series = buildDailySeries(data);
     if (series.length >= 2) {
-      mkdirSync(dirname(CHART_PATH_LIGHT), { recursive: true });
-      writeFileSync(CHART_PATH_LIGHT, buildChartSvg(series, "light", fmt));
-      writeFileSync(CHART_PATH_DARK, buildChartSvg(series, "dark", fmt));
-      section += `<p align="center">\n`;
-      section += `<picture>\n`;
-      section += `<source media="(prefers-color-scheme: dark)" srcset="${CHART_PATH_DARK}">\n`;
-      section += `<source media="(prefers-color-scheme: light)" srcset="${CHART_PATH_LIGHT}">\n`;
-      section += `<img src="${CHART_PATH_LIGHT}" alt="Daily unique visitors chart" width="720">\n`;
-      section += `</picture>\n`;
-      section += `</p>\n\n`;
+      const chart = buildChartSvg(series, totals, summaries.length, fmt);
+      mkdirSync(dirname(CHART_PATH), { recursive: true });
+      writeFileSync(CHART_PATH, chart.svg);
+      section += `<img src="${CHART_PATH}" alt="${escapeXml(chart.alt)}" width="100%">\n\n`;
+    } else {
+      section += `<b>${fmt(totals.uniqueViews)}</b> unique visitors · <b>${fmt(totals.views)}</b> views across ${summaries.length} public repos\n\n`;
     }
 
     if (qualifying.length === 0) {
-      section += `<p align="center"><i>Still gathering enough data to rank repos, check back soon.</i></p>\n\n`;
+      section += `<i>Still gathering enough data to rank repos, check back soon.</i>\n\n`;
     } else {
-      const top = qualifying[0];
-      section += `<p align="center"><b>Most visited:</b> <a href="${top.url}"><b>${top.name}</b></a> (${fmt(top.uniqueViews)} unique visitors, ${fmt(top.views)} views)</p>\n\n`;
-      section += `<div align="center">\n\n`;
-      section += `| Repo | Unique Visitors | Views | Unique Cloners | Clones |\n`;
-      section += `|---|---|---|---|---|\n`;
+      section += `<details>\n<summary>Per repo</summary>\n\n`;
+      section += `| Repo | Unique visitors | Views | Unique cloners | Clones |\n`;
+      section += `|:--|--:|--:|--:|--:|\n`;
       for (const s of qualifying) {
         section += `| [${s.name}](${s.url}) | ${fmt(s.uniqueViews)} | ${fmt(s.views)} | ${fmt(s.uniqueClones)} | ${fmt(s.clones)} |\n`;
       }
-      section += `\n</div>\n\n`;
-      section += `<p align="center"><sub>Repos need ${MIN_UNIQUE_VISITORS}+ unique visitors to appear in the table above.</sub></p>\n\n`;
+      section += `\n<sub>Repos with fewer than ${MIN_UNIQUE_VISITORS} unique visitors are left out. Tracking since ${startDate}, last updated ${updatedDate}.</sub>\n\n`;
+      section += `</details>\n\n`;
     }
   }
 
@@ -279,6 +315,10 @@ function renderReadme(data) {
 
 async function main() {
   const data = loadData();
+  if (RENDER_ONLY) {
+    renderReadme(data);
+    return;
+  }
   const repos = await listOwnedPublicRepos();
 
   for (const repo of repos) {
